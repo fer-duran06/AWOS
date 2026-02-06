@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sistema de Reportes para Biblioteca
 
-## Getting Started
+## Autor
+[Tu nombre] - [Tu matrícula]  
+Universidad Politécnica de Chiapas  
+AWOS y BDA - 5°C
 
-First, run the development server:
+## Descripción
+Dashboard de análisis y estadísticas para una biblioteca, implementado con Next.js, TypeScript, PostgreSQL y Docker.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Tecnologías
+- Next.js 16 (App Router)
+- TypeScript
+- PostgreSQL 16
+- Docker Compose
+- Tailwind CSS
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Estructura de Base de Datos
+5 tablas relacionadas:
+- `members`: Socios de la biblioteca
+- `books`: Catálogo de libros
+- `copies`: Ejemplares físicos
+- `loans`: Préstamos
+- `fines`: Multas
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## VIEWS Implementadas
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 1. vw_most_borrowed_books
+Ranking de libros más prestados usando Window Functions (RANK).
 
-## Learn More
+### 2. vw_overdue_loans
+Préstamos vencidos con CTEs y cálculo de multas con CASE.
 
-To learn more about Next.js, take a look at the following resources:
+### 3. vw_fines_summary
+Resumen mensual de multas con GROUP BY + HAVING.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 4. vw_member_activity
+Actividad de socios con clasificación por comportamiento.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 5. vw_inventory_health
+Salud del inventario por categoría con COALESCE.
 
-## Deploy on Vercel
+## Instalación
+bash
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+# Clonar repositorio
+git clone [tu-repo]
+cd biblioteca-reportes
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+# Levantar con Docker
+docker compose up --build
+
+# Acceder a:
+http://localhost:3000
+
+
+## Seguridad
+- Usuario `app_user` con SELECT solo en VIEWS
+- Sin acceso directo a tablas base
+- Variables de entorno para credenciales
+
+## Optimización
+3 índices implementados para mejorar rendimiento de queries.
+
+## Fuentes
+- PostgreSQL Documentation (2024)
+- Next.js Documentation (2024)
+- Claude AI Assistant (2026)
