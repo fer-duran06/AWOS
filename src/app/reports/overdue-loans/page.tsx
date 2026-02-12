@@ -1,5 +1,7 @@
+'use client';
+
 import Link from 'next/link';
-import { query } from '@/lib/db';
+import { useState, useEffect } from 'react';
 
 interface OverdueLoan {
   loan_id: number;
@@ -16,30 +18,35 @@ interface OverdueLoan {
   nivel_severidad: string;
 }
 
-export default async function OverdueLoansPage({
-  searchParams,
-}: {
-  searchParams: { min_days?: string; page?: string };
-}) {
-  const minDays = parseInt(searchParams.min_days || '0');
-  const currentPage = parseInt(searchParams.page || '1');
-  const itemsPerPage = 10;
-  const offset = (currentPage - 1) * itemsPerPage;
+export default function OverdueLoansPage() {
+  const [loans, setLoans] = useState<OverdueLoan[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [minDays, setMinDays] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
-  let sql = 'SELECT * FROM vw_overdue_loans WHERE dias_atraso >= $1';
-  const params = [minDays];
+  useEffect(() => {
+    fetchLoans();
+  }, [currentPage, minDays]);
 
-  sql += ` ORDER BY dias_atraso DESC LIMIT ${itemsPerPage} OFFSET ${offset}`;
+  const fetchLoans = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch(`/api/reports/overdue-loans?min_days=${minDays}&page=${currentPage}`);
+      const data = await response.json();
+      setLoans(data.data);
+      setTotalPages(data.pagination.totalPages);
+    } catch (error) {
+      console.error('Error:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const result = await query(sql, params);
-  const loans: OverdueLoan[] = result.rows;
-
-  const countResult = await query(
-    'SELECT COUNT(*) FROM vw_overdue_loans WHERE dias_atraso >= $1',
-    [minDays]
-  );
-  const totalLoans = parseInt(countResult.rows[0].count);
-  const totalPages = Math.ceil(totalLoans / itemsPerPage);
+  const handleFilter = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setCurrentPage(1);
+  };
 
   const totalMultas = loans.reduce((sum, loan) => sum + parseFloat(loan.monto_multa_sugerido.toString()), 0);
 
@@ -50,12 +57,7 @@ export default async function OverdueLoansPage({
           <Link href="/" className="text-blue-600 hover:text-blue-800 mb-2 inline-block">
             ← Volver al Dashboard
           </Link>
-          <h1 className="text-3xl font-bold text-gray-900">
-            ⚠️ Préstamos Vencidos
-          </h1>
-          <p className="text-gray-600 mt-2">
-            Préstamos atrasados con cálculo automático de multas
-          </p>
+          <h1 className="text-3xl font-bold text-gray-900">⚠️ Préstamos Vencidos</h1>
         </div>
       </header>
 
@@ -63,7 +65,7 @@ export default async function OverdueLoansPage({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <div className="bg-red-500 rounded-lg shadow-lg p-6 text-white">
             <h3 className="text-lg font-semibold mb-2">Total Vencidos</h3>
-            <p className="text-4xl font-bold">{totalLoans}</p>
+            <p className="text-4xl font-bold">{loans.length}</p>
           </div>
           <div className="bg-orange-500 rounded-lg shadow-lg p-6 text-white">
             <h3 className="text-lg font-semibold mb-2">Multas Sugeridas</h3>
@@ -80,7 +82,7 @@ export default async function OverdueLoansPage({
         </div>
 
         <div className="bg-white rounded-lg shadow p-6 mb-6">
-          <form method="GET" action="/reports/overdue-loans">
+          <form onSubmit={handleFilter}>
             <div className="flex gap-4 items-end">
               <div className="flex-1">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -88,10 +90,10 @@ export default async function OverdueLoansPage({
                 </label>
                 <input
                   type="number"
-                  name="min_days"
+                  value={minDays}
+                  onChange={(e) => setMinDays(parseInt(e.target.value) || 0)}
                   min="0"
-                  defaultValue={minDays}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg"
                 />
               </div>
               <button
@@ -104,74 +106,80 @@ export default async function OverdueLoansPage({
           </form>
         </div>
 
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Socio</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Libro</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Días Atraso</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Multa</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Severidad</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {loans.map((loan) => (
-                <tr key={loan.loan_id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4">
-                    <div className="text-sm font-medium text-gray-900">{loan.nombre_socio}</div>
-                    <div className="text-sm text-gray-500">{loan.tipo_socio}</div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="text-sm font-medium text-gray-900">{loan.titulo_libro}</div>
-                    <div className="text-sm text-gray-500">{loan.autor_libro}</div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="text-2xl font-bold text-red-600">{loan.dias_atraso}</span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="text-lg font-bold text-green-600">
-                      ${parseFloat(loan.monto_multa_sugerido.toString()).toFixed(2)}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className={`px-3 py-1 text-xs font-semibold rounded-full ${
-                      loan.nivel_severidad === 'Crítico' ? 'bg-red-100 text-red-800' :
-                      loan.nivel_severidad === 'Grave' ? 'bg-orange-100 text-orange-800' :
-                      loan.nivel_severidad === 'Moderado' ? 'bg-yellow-100 text-yellow-800' :
-                      'bg-blue-100 text-blue-800'
-                    }`}>
-                      {loan.nivel_severidad}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {loading ? (
+          <div className="text-center py-12">Cargando...</div>
+        ) : (
+          <>
+            <div className="bg-white rounded-lg shadow overflow-hidden">
+              <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Socio</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Libro</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Días Atraso</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Multa</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Severidad</th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {loans.map((loan) => (
+                    <tr key={loan.loan_id} className="hover:bg-gray-50">
+                      <td className="px-6 py-4">
+                        <div className="text-sm font-medium text-gray-900">{loan.nombre_socio}</div>
+                        <div className="text-sm text-gray-500">{loan.tipo_socio}</div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="text-sm font-medium text-gray-900">{loan.titulo_libro}</div>
+                        <div className="text-sm text-gray-500">{loan.autor_libro}</div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className="text-2xl font-bold text-red-600">{loan.dias_atraso}</span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className="text-lg font-bold text-green-600">
+                          ${parseFloat(loan.monto_multa_sugerido.toString()).toFixed(2)}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className={`px-3 py-1 text-xs font-semibold rounded-full ${
+                          loan.nivel_severidad === 'Crítico' ? 'bg-red-100 text-red-800' :
+                          loan.nivel_severidad === 'Grave' ? 'bg-orange-100 text-orange-800' :
+                          loan.nivel_severidad === 'Moderado' ? 'bg-yellow-100 text-yellow-800' :
+                          'bg-blue-100 text-blue-800'
+                        }`}>
+                          {loan.nivel_severidad}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-        {totalPages > 1 && (
-          <div className="mt-6 flex justify-center gap-2">
-            {currentPage > 1 && (
-              <Link
-                href={`/reports/overdue-loans?page=${currentPage - 1}&min_days=${minDays}`}
-                className="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
-              >
-                Anterior
-              </Link>
+            {totalPages > 1 && (
+              <div className="mt-6 flex justify-center gap-2">
+                {currentPage > 1 && (
+                  <button
+                    onClick={() => setCurrentPage(currentPage - 1)}
+                    className="px-4 py-2 bg-white border rounded-lg hover:bg-gray-50"
+                  >
+                    Anterior
+                  </button>
+                )}
+                <span className="px-4 py-2 bg-red-600 text-white rounded-lg">
+                  Página {currentPage} de {totalPages}
+                </span>
+                {currentPage < totalPages && (
+                  <button
+                    onClick={() => setCurrentPage(currentPage + 1)}
+                    className="px-4 py-2 bg-white border rounded-lg hover:bg-gray-50"
+                  >
+                    Siguiente
+                  </button>
+                )}
+              </div>
             )}
-            <span className="px-4 py-2 bg-red-600 text-white rounded-lg">
-              Página {currentPage} de {totalPages}
-            </span>
-            {currentPage < totalPages && (
-              <Link
-                href={`/reports/overdue-loans?page=${currentPage + 1}&min_days=${minDays}`}
-                className="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
-              >
-                Siguiente
-              </Link>
-            )}
-          </div>
+          </>
         )}
       </main>
     </div>

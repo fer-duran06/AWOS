@@ -1,5 +1,7 @@
+'use client';
+
 import Link from 'next/link';
-import { query } from '@/lib/db';
+import { useState, useEffect } from 'react';
 
 interface InventoryHealth {
   categoria: string;
@@ -14,9 +16,26 @@ interface InventoryHealth {
   estado_salud: string;
 }
 
-export default async function InventoryHealthPage() {
-  const result = await query('SELECT * FROM vw_inventory_health ORDER BY total_ejemplares DESC');
-  const inventory: InventoryHealth[] = result.rows;
+export default function InventoryHealthPage() {
+  const [inventory, setInventory] = useState<InventoryHealth[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchInventory();
+  }, []);
+
+  const fetchInventory = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch('/api/reports/inventory-health');
+      const data = await response.json();
+      setInventory(data.data);
+    } catch (error) {
+      console.error('Error:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const totalEjemplares = inventory.reduce((sum, i) => sum + i.total_ejemplares, 0);
   const totalDisponibles = inventory.reduce((sum, i) => sum + i.disponibles, 0);
@@ -30,12 +49,7 @@ export default async function InventoryHealthPage() {
           <Link href="/" className="text-blue-600 hover:text-blue-800 mb-2 inline-block">
             ← Volver al Dashboard
           </Link>
-          <h1 className="text-3xl font-bold text-gray-900">
-             Salud del Inventario
-          </h1>
-          <p className="text-gray-600 mt-2">
-            Estado del inventario por categoría
-          </p>
+          <h1 className="text-3xl font-bold text-gray-900">📦 Salud del Inventario</h1>
         </div>
       </header>
 
@@ -59,82 +73,84 @@ export default async function InventoryHealthPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {inventory.map((item) => (
-            <div key={item.categoria} className="bg-white rounded-lg shadow-lg overflow-hidden">
-              <div className={`px-6 py-4 ${
-                item.estado_salud === 'Saludable' ? 'bg-green-500' :
-                item.estado_salud === 'Moderado' ? 'bg-yellow-500' :
-                'bg-red-500'
-              }`}>
-                <h3 className="text-2xl font-bold text-white">{item.categoria}</h3>
-                <p className="text-white opacity-90">{item.total_libros} libros</p>
-              </div>
-              
-              <div className="p-6">
-                <div className="grid grid-cols-2 gap-4 mb-4">
-                  <div>
-                    <p className="text-sm text-gray-500">Total Ejemplares</p>
-                    <p className="text-2xl font-bold text-gray-900">{item.total_ejemplares}</p>
+        {loading ? (
+          <div className="text-center py-12">Cargando...</div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {inventory.map((item) => (
+              <div key={item.categoria} className="bg-white rounded-lg shadow-lg overflow-hidden">
+                <div className={`px-6 py-4 ${
+                  item.estado_salud === 'Saludable' ? 'bg-green-500' :
+                  item.estado_salud === 'Moderado' ? 'bg-yellow-500' : 'bg-red-500'
+                }`}>
+                  <h3 className="text-2xl font-bold text-white">{item.categoria}</h3>
+                  <p className="text-white opacity-90">{item.total_libros} libros</p>
+                </div>
+                
+                <div className="p-6">
+                  <div className="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                      <p className="text-sm text-gray-500">Total Ejemplares</p>
+                      <p className="text-2xl font-bold text-gray-900">{item.total_ejemplares}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Estado</p>
+                      <p className={`text-2xl font-bold ${
+                        item.estado_salud === 'Saludable' ? 'text-green-600' :
+                        item.estado_salud === 'Moderado' ? 'text-yellow-600' : 'text-red-600'
+                      }`}>
+                        {item.estado_salud}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-sm text-gray-500">Estado</p>
-                    <p className={`text-2xl font-bold ${
-                      item.estado_salud === 'Saludable' ? 'text-green-600' :
-                      item.estado_salud === 'Moderado' ? 'text-yellow-600' :
-                      'text-red-600'
-                    }`}>
-                      {item.estado_salud}
-                    </p>
+
+                  <div className="space-y-3">
+                    <div>
+                      <div className="flex justify-between text-sm mb-1">
+                        <span className="text-gray-600">Disponibles</span>
+                        <span className="font-semibold text-green-600">
+                          {item.disponibles} ({item.porcentaje_disponible.toFixed(1)}%)
+                        </span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div 
+                          className="bg-green-600 h-2 rounded-full" 
+                          style={{ width: `${item.porcentaje_disponible}%` }}
+                        ></div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex justify-between text-sm mb-1">
+                        <span className="text-gray-600">Prestados</span>
+                        <span className="font-semibold text-blue-600">
+                          {item.prestados} ({item.porcentaje_prestado.toFixed(1)}%)
+                        </span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div 
+                          className="bg-blue-600 h-2 rounded-full" 
+                          style={{ width: `${item.porcentaje_prestado}%` }}
+                        ></div>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-between pt-2 border-t">
+                      <div className="text-center">
+                        <p className="text-xs text-gray-500">Perdidos</p>
+                        <p className="text-lg font-bold text-red-600">{item.perdidos}</p>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-xs text-gray-500">Mantenimiento</p>
+                        <p className="text-lg font-bold text-orange-600">{item.en_mantenimiento}</p>
+                      </div>
+                    </div>
                   </div>
                 </div>
-
-                <div className="space-y-3">
-                  <div>
-                    <div className="flex justify-between text-sm mb-1">
-                      <span className="text-gray-600">Disponibles</span>
-                      <span className="font-semibold text-green-600">
-                        {item.disponibles} ({item.porcentaje_disponible.toFixed(1)}%)
-                      </span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
-                      <div 
-                        className="bg-green-600 h-2 rounded-full" 
-                        style={{ width: `${item.porcentaje_disponible}%` }}
-                      ></div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="flex justify-between text-sm mb-1">
-                      <span className="text-gray-600">Prestados</span>
-                      <span className="font-semibold text-blue-600">
-                        {item.prestados} ({item.porcentaje_prestado.toFixed(1)}%)
-                      </span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
-                      <div 
-                        className="bg-blue-600 h-2 rounded-full" 
-                        style={{ width: `${item.porcentaje_prestado}%` }}
-                      ></div>
-                    </div>
-                  </div>
-
-                  <div className="flex justify-between pt-2 border-t">
-                    <div className="text-center">
-                      <p className="text-xs text-gray-500">Perdidos</p>
-                      <p className="text-lg font-bold text-red-600">{item.perdidos}</p>
-                    </div>
-                    <div className="text-center">
-                      <p className="text-xs text-gray-500">Mantenimiento</p>
-                      <p className="text-lg font-bold text-orange-600">{item.en_mantenimiento}</p>
-                    </div>
-                  </div>
-                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </main>
     </div>
   );
