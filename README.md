@@ -1,68 +1,98 @@
 # Sistema de Reportes para Biblioteca
 
-## Autor
-[Tu nombre] - [Tu matrícula]  
-Universidad Politécnica de Chiapas  
-AWOS y BDA - 5°C
+## Información del Proyecto
+
+**Estudiante:** [Fernando Alexis Duran Vazquez]  
+**Matrícula:** [243827]  
+**Materias:** AWOS y BDA  
+**Grupo:** 5°C  
+**Fecha:** Febrero 2026
 
 ## Descripción
-Dashboard de análisis y estadísticas para una biblioteca, implementado con Next.js, TypeScript, PostgreSQL y Docker.
 
-## Tecnologías
-- Next.js 16 (App Router)
-- TypeScript
-- PostgreSQL 16
-- Docker Compose
-- Tailwind CSS
+Dashboard de análisis y estadísticas para gestión de biblioteca universitaria desarrollado con arquitectura cliente-servidor moderna.
 
-## Estructura de Base de Datos
-5 tablas relacionadas:
-- `members`: Socios de la biblioteca
-- `books`: Catálogo de libros
-- `copies`: Ejemplares físicos
-- `loans`: Préstamos
-- `fines`: Multas
+## Arquitectura
 
-## VIEWS Implementadas
+### Backend (API Routes)
+- **Ubicación:** `src/app/api/reports/`
+- **Tecnología:** Next.js API Routes
+- **Función:** Maneja conexiones a PostgreSQL, ejecuta queries, valida datos
+- **Seguridad:** Credenciales nunca expuestas al cliente
 
-### 1. vw_most_borrowed_books
-Ranking de libros más prestados usando Window Functions (RANK).
+### Frontend (Client Components)
+- **Ubicación:** `src/app/reports/`
+- **Tecnología:** React Client Components
+- **Función:** Interfaz interactiva, llamadas fetch() a API
+- **Características:** Búsqueda en tiempo real, paginación
 
-### 2. vw_overdue_loans
-Préstamos vencidos con CTEs y cálculo de multas con CASE.
+### Base de Datos
+- **Motor:** PostgreSQL 16
+- **Características:**
+  - 5 tablas normalizadas con relaciones FK
+  - 5 VIEWS con SQL avanzado (Window Functions, CTEs, HAVING, CASE)
+  - 5 índices optimizados
+    - Usuario `app_user` con permisos limitados (SELECT solo en VIEWS)
 
-### 3. vw_fines_summary
-Resumen mensual de multas con GROUP BY + HAVING.
+##  Instalación y Ejecución
 
-### 4. vw_member_activity
-Actividad de socios con clasificación por comportamiento.
+### Prerrequisitos
+- Docker Desktop
+- Git
 
-### 5. vw_inventory_health
-Salud del inventario por categoría con COALESCE.
+### Pasos de Instalación
 
-## Instalación
-bash
+1. **Clonar el repositorio:**
+```bash
+git clone https://github.com/fer-duran06/AWOS.git
+cd AWOS
+git checkout evaluacion-practica-c1
+```
 
-# Clonar repositorio
-git clone [tu-repo]
-cd biblioteca-reportes
+2. **Configurar variables de entorno:**
+```bash
+# Copiar plantilla
+cp .env.example .env
 
-# Levantar con Docker
+# Editar si necesitas cambiar credenciales (opcional)
+# Las credenciales por defecto funcionan correctamente
+```
+
+3. **Levantar con Docker:**
+```bash
 docker compose up --build
+```
 
-# Acceder a:
+4. **Acceder a la aplicación:**
+```
 http://localhost:3000
+```
 
+## Variables de Entorno
 
-## Seguridad
-- Usuario `app_user` con SELECT solo en VIEWS
-- Sin acceso directo a tablas base
-- Variables de entorno para credenciales
+El archivo `.env` debe contener:
+```env
+DB_USER=postgres
+DB_PASSWORD=postgres
+DB_NAME=biblioteca
+APP_DB_USER=app_user
+APP_DB_PASSWORD=secure_password_2024
 
-## Optimización
-3 índices implementados para mejorar rendimiento de queries.
+## Tecnologías Utilizadas
 
-## Fuentes
-- PostgreSQL Documentation (2024)
-- Next.js Documentation (2024)
-- Claude AI Assistant (2026)
+- **Frontend:** Next.js 16, React, TypeScript, Tailwind CSS
+- **Backend:** Next.js API Routes, Node.js
+- **Base de Datos:** PostgreSQL 16
+- **Infraestructura:** Docker, Docker Compose
+- **Librerías:** pg (node-postgres)
+
+## Fuentes Consultadas
+
+- PostgreSQL Documentation. (2024). *Window Functions*. https://www.postgresql.org/docs/current/tutorial-window.html
+- PostgreSQL Documentation. (2024). *WITH Queries (CTEs)*. https://www.postgresql.org/docs/16/queries-with.html
+- Vercel. (2024). *Next.js Documentation: App Router*. https://nextjs.org/docs/app
+- Vercel. (2024). *Next.js API Routes*. https://nextjs.org/docs/app/building-your-application/routing/route-handlers
+- Docker Inc. (2024). *Docker Compose Documentation*. https://docs.docker.com/compose/
+- Node.js Foundation. (2024). *node-postgres*. https://node-postgres.com/
+- Anthropic. (2026). *Claude AI Assistant*. https://claude.ai  
+  *Nota: Utilizado como herramienta de asistencia para consultas técnicas y estructuración de código.*
